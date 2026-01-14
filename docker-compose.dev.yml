@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: tlogistics-mock-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: tlogistics_mock
+    ports:
+      - "5522:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  app:
+    image: node:20-alpine
+    container_name: tlogistics-mock-app
+    working_dir: /app
+    command: sh -c "./node_modules/.bin/nest start --watch"
+    environment:
+      NODE_ENV: development
+      PORT: 3122
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: tlogistics_mock
+    ports:
+      - "3122:3122"
+    volumes:
+      - .:/app
+    depends_on:
+      - postgres
+
+volumes:
+  postgres_data:
