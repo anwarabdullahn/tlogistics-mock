@@ -5,6 +5,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { HttpModule } from '@nestjs/axios';
 
 import { TLogisticsController } from './controllers/tlogistics.controller';
+import { AdminController } from './controllers/admin.controller';
 import { XmlBodyParserMiddleware } from './middleware/xml-body-parser.middleware';
 
 import { InventoryService } from './services/inventory.service';
@@ -47,7 +48,7 @@ import { MockAuditLog } from './entities/mock-audit-log.entity';
     ScheduleModule.forRoot(),
     HttpModule,
   ],
-  controllers: [TLogisticsController],
+  controllers: [TLogisticsController, AdminController],
   providers: [
     InventoryService,
     OrderService,
