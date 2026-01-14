@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: tlogistics_mock
     ports:
-      - "5432:5432"
+      - "5522:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -28,14 +28,14 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: development
-      PORT: 3010
+      PORT: 3122
       DB_HOST: postgres
-      DB_PORT: 5432
+      DB_PORT: 5522
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
       DB_NAME: tlogistics_mock
     ports:
-      - "3010:3010"
+      - "3122:3122"
     volumes:
       - .:/app
       - /app/node_modules
