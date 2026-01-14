@@ -174,7 +174,7 @@ export class AdminController {
   @Post('orders/:orderId/ship')
   @ApiOperation({
     summary: 'Ship order immediately',
-    description: 'Skip to shipped status with tracking number generation',
+    description: 'Skip to shipped status with tracking number. If tracking_number is provided, use it; otherwise generate one.',
   })
   @ApiParam({ name: 'orderId', description: 'Order ID' })
   @ApiBody({
@@ -182,6 +182,7 @@ export class AdminController {
       properties: {
         client_id: { type: 'string', default: 'API-CBIP' },
         carrier: { type: 'string', description: 'Optional carrier override (UPS, DHL, FEDEX, etc.)' },
+        tracking_number: { type: 'string', description: 'Optional tracking number. If empty or not provided, one will be generated.' },
       },
     },
   })
@@ -203,17 +204,23 @@ export class AdminController {
   })
   async shipOrder(
     @Param('orderId') orderId: string,
-    @Body() body: { client_id?: string; carrier?: string },
+    @Body() body: { client_id?: string; carrier?: string; tracking_number?: string },
   ): Promise<any> {
     const clientId = body.client_id || 'API-CBIP';
 
     try {
-      const updatedOrder = await this.orderService.updateOrderStatus(orderId, clientId, 'shipped');
-
-      if (body.carrier && updatedOrder) {
-        updatedOrder.carrier = body.carrier;
-        await this.orderRepository.save(updatedOrder);
-      }
+      // Pass tracking_number to the service - if empty string or undefined, service will generate one
+      const trackingNumber = body.tracking_number && body.tracking_number.trim() !== '' 
+        ? body.tracking_number.trim() 
+        : undefined;
+      
+      const updatedOrder = await this.orderService.updateOrderStatus(
+        orderId, 
+        clientId, 
+        'shipped',
+        trackingNumber,
+        body.carrier,
+      );
 
       return {
         success: true,

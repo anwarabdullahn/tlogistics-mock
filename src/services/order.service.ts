@@ -110,6 +110,8 @@ export class OrderService {
     orderId: string,
     clientId: string,
     newStatus: OrderStatus,
+    trackingNumber?: string,
+    carrier?: string,
   ): Promise<MockOrder> {
     const order = await this.getOrder(orderId, clientId);
 
@@ -122,8 +124,10 @@ export class OrderService {
 
     if (newStatus === 'shipped') {
       order.shipped_at = new Date();
-      order.tracking_number = this.generateTrackingNumber();
-      order.carrier = this.selectRandomCarrier();
+      // Use provided tracking number or generate one
+      order.tracking_number = trackingNumber || this.generateTrackingNumber();
+      // Use provided carrier or select random one
+      order.carrier = carrier || this.selectRandomCarrier();
     }
 
     const updated = await this.orderRepository.save(order);
@@ -133,10 +137,10 @@ export class OrderService {
       'order_updated',
       updated.uuid,
       'order',
-      `Status changed from ${previousStatus} to ${newStatus}`,
+      `Status changed from ${previousStatus} to ${newStatus}${trackingNumber ? ` with tracking: ${trackingNumber}` : ''}`,
     );
 
-    this.logger.debug(`Order ${orderId} status updated to: ${newStatus}`);
+    this.logger.debug(`Order ${orderId} status updated to: ${newStatus}, tracking: ${order.tracking_number}`);
 
     return updated;
   }
