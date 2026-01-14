@@ -286,20 +286,27 @@ export class TLogisticsController {
 
   private async handleExtractShippingManifest(operation: any): Promise<string> {
     this.logger.log('Handling extractShippingManifest SOAP operation');
+    this.logger.debug(`ExtractShippingManifest operation: ${JSON.stringify(operation)}`);
 
     // Extract order_id and client_id from the where clause
     const whereClause = operation.ExtractParameters_2?.whereClause || '';
-    const orderIdMatch = whereClause.match(/order_id\s*=\s*'([^']+)'/);
-    const clientIdMatch = whereClause.match(/client_id\s*=\s*'([^']+)'/);
+    this.logger.debug(`Where clause: ${whereClause}`);
+    
+    const orderIdMatch = whereClause.match(/order_id\s*=\s*'([^']+)'/i);
+    const clientIdMatch = whereClause.match(/client_id\s*=\s*'([^']+)'/i);
 
     if (!orderIdMatch || !clientIdMatch) {
+      this.logger.error(`Failed to parse whereClause: ${whereClause}`);
       throw new BadRequestException('Missing order_id or client_id in where clause');
     }
 
     const orderId = orderIdMatch[1];
     const clientId = clientIdMatch[1];
+    
+    this.logger.debug(`Extracted orderId: ${orderId}, clientId: ${clientId}`);
 
     const result = await this.shipmentService.getShippingManifest(orderId, clientId);
+    this.logger.debug(`Shipping manifest result: ${JSON.stringify(result)}`);
 
     const builder = new XMLBuilder({
       ignoreAttributes: false,

@@ -80,31 +80,33 @@ export class ShipmentService {
     clientId: string,
   ): Promise<TLogisticsMockShippingResponse> {
     try {
-      this.logger.debug(`Getting shipping manifest for order: ${orderId}`);
+      this.logger.debug(`Getting shipping manifest for order: ${orderId}, client: ${clientId}`);
 
       const order = await this.orderRepository.findOne({
         where: { order_id: orderId, client_id: clientId },
       });
 
       if (!order) {
+        this.logger.warn(`Order not found: ${orderId} for client: ${clientId}`);
         return {
           success: false,
           errorDescription: `Order not found: ${orderId}`,
         };
       }
 
+      this.logger.debug(`Order found: ${order.order_id}, status: ${order.status}, tracking: ${order.tracking_number}`);
+
       if (order.status !== 'shipped') {
+        this.logger.debug(`Order ${orderId} not shipped yet (status: ${order.status})`);
         return {
           success: true,
           shipments: [],
         };
       }
 
-      const shipment = await this.shipmentRepository.findOne({
-        where: { order_id: orderId, client_id: clientId },
-      });
-
-      if (!shipment) {
+      // Use tracking info from the order directly (tracking is stored on order when shipped)
+      if (!order.tracking_number) {
+        this.logger.warn(`Order ${orderId} is shipped but has no tracking number`);
         return {
           success: true,
           shipments: [],
@@ -113,11 +115,13 @@ export class ShipmentService {
 
       const manifestItem: TLogisticsMockShippingManifestItem = {
         orderId: order.order_id,
-        trackingNumber: shipment.tracking_number,
-        carrier: shipment.carrier,
-        weight: shipment.weight || 0,
+        trackingNumber: order.tracking_number,
+        carrier: order.carrier || 'UNKNOWN',
+        weight: 1.0, // Default weight
         shippedDate: order.shipped_at?.toISOString() || new Date().toISOString(),
       };
+
+      this.logger.debug(`Returning shipping manifest: ${JSON.stringify(manifestItem)}`);
 
       return {
         success: true,
