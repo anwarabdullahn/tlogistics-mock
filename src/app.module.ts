@@ -1,15 +1,17 @@
-import { Module } from '@nestjs/common';
+import { Module, NestModule, MiddlewareConsumer, RequestMethod } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ScheduleModule } from '@nestjs/schedule';
 import { HttpModule } from '@nestjs/axios';
 
 import { TLogisticsController } from './controllers/tlogistics.controller';
+import { XmlBodyParserMiddleware } from './middleware/xml-body-parser.middleware';
 
 import { InventoryService } from './services/inventory.service';
 import { OrderService } from './services/order.service';
 import { ShipmentService } from './services/shipment.service';
 import { CronService } from './services/cron.service';
+import { SeedService } from './services/seed.service';
 
 import { MockInventory } from './entities/mock-inventory.entity';
 import { MockOrder } from './entities/mock-order.entity';
@@ -51,6 +53,13 @@ import { MockAuditLog } from './entities/mock-audit-log.entity';
     OrderService,
     ShipmentService,
     CronService,
+    SeedService,
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply(XmlBodyParserMiddleware)
+      .forRoutes({ path: 'tlogistics-mock', method: RequestMethod.POST });
+  }
+}
