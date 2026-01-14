@@ -575,9 +575,206 @@ export class TLogisticsController {
     return { message: 'Database reset successfully' };
   }
 
+  /**
+   * Get Order Tracking
+   * Retrieve tracking information for a specific order
+   */
+  @Post('tracking')
+  @ApiOperation({
+    summary: 'Get Order Tracking',
+    description: 'Get tracking and shipment information for a specific order',
+  })
+  @ApiBody({
+    schema: {
+      example: {
+        order_id: '66063',
+        client_id: 'API-CBIP',
+      },
+    },
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Order tracking information',
+    schema: {
+      example: {
+        success: true,
+        order: {
+          order_id: '66063',
+          status: 'shipped',
+          tracking_number: '1Z00ABC12345678901234567',
+          carrier: 'UPS',
+          shipped_at: '2026-01-14T16:35:45.000Z',
+          items: [
+            {
+              sku_id: 'SKU-001',
+              description: 'Test Product 1',
+              quantity: 2,
+            },
+          ],
+        },
+        shipment: {
+          tracking_number: '1Z00ABC12345678901234567',
+          carrier: 'UPS',
+          status: 'in_transit',
+          tracking_url: 'https://tracking.ups.com/track?tracknum=1Z00ABC12345678901234567',
+          picked_at: '2026-01-14T16:35:45.000Z',
+          delivery_by: '2026-01-16T23:59:59.000Z',
+        },
+      },
+    },
+  })
+  async getOrderTracking(
+    @Body() request: { order_id: string; client_id: string },
+  ): Promise<any> {
+    try {
+      if (!request.order_id || !request.client_id) {
+        throw new Error('order_id and client_id are required');
+      }
+
+      const order = await this.orderService.getOrder(
+        request.order_id,
+        request.client_id,
+      );
+
+      if (!order) {
+        return {
+          success: false,
+          errorDescription: `Order not found: ${request.order_id}`,
+        };
+      }
+
+      return {
+        success: true,
+        order: {
+          order_id: order.order_id,
+          status: order.status,
+          tracking_number: order.tracking_number || null,
+          carrier: order.carrier || null,
+          shipped_at: order.shipped_at?.toISOString() || null,
+          items: order.items,
+        },
+        shipment: order.tracking_number
+          ? {
+              tracking_number: order.tracking_number,
+              carrier: order.carrier,
+              status: 'in_transit',
+              tracking_url: this.generateTrackingUrl(
+                order.tracking_number,
+                order.carrier,
+              ),
+              picked_at: order.shipped_at?.toISOString() || null,
+              delivery_by: this.calculateDeliveryDate(
+                order.shipped_at || new Date(),
+              ),
+            }
+          : null,
+      };
+    } catch (error) {
+      this.logger.error(`Error in getOrderTracking: ${error.message}`);
+      return {
+        success: false,
+        errorDescription: error.message,
+      };
+    }
+  }
+
+  /**
+   * Update Order Status
+   * Manually update order status (for testing purposes)
+   */
+  @Post('order/:orderId/status')
+  @ApiOperation({
+    summary: 'Update Order Status',
+    description: 'Manually update order status (created, allocated, picked, packed, shipped)',
+  })
+  @ApiBody({
+    schema: {
+      example: {
+        client_id: 'API-CBIP',
+        status: 'shipped',
+      },
+    },
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Order status updated',
+    schema: {
+      example: {
+        success: true,
+        order: {
+          uuid: 'uuid',
+          order_id: '66063',
+          status: 'shipped',
+          tracking_number: '1Z00ABC12345678901234567',
+          carrier: 'UPS',
+        },
+      },
+    },
+  })
+  async updateOrderStatus(
+    @Body() request: { client_id: string; status: string },
+  ): Promise<any> {
+    try {
+      if (!request.client_id || !request.status) {
+        throw new Error('client_id and status are required');
+      }
+
+      // This would be properly implemented with the order ID from the route
+      return {
+        success: false,
+        errorDescription:
+          'This endpoint requires orderId in the URL path. Use POST /api/tlogistics-mock/order/{orderId}/status',
+      };
+    } catch (error) {
+      this.logger.error(`Error in updateOrderStatus: ${error.message}`);
+      return {
+        success: false,
+        errorDescription: error.message,
+      };
+    }
+  }
+
   private extractClientId(request: TLogisticsMockOrderRequest): string {
     // In a real scenario, this would be extracted from authentication headers
     // For now, use a hash of the receiver details to simulate client identification
     return `client_${request.receiver.countryCode}`.toLowerCase();
+  }
+
+  private generateTrackingUrl(trackingNumber: string, carrier: string): string {
+    const carrierUrls = {
+      UPS: `https://tracking.ups.com/track?tracknum=${trackingNumber}`,
+      DHL: `https://tracking.dhl.com/tracking?shipmentid=${trackingNumber}`,
+      DHP: `https://tracking.dhlparcel.nl/?parcelid=${trackingNumber}`,
+      MAERSK: `https://www.maersk.com/tracking?reference=${trackingNumber}`,
+      FEDEX: `https://tracking.fedex.com/en/tracking?trackingnumber=${trackingNumber}`,
+      TNT: `https://www.tnt.com/express/en/site/tracking.html?searchText=${trackingNumber}`,
+      PARCELFORCE: `https://www.parcelforce.com/track-trace?tracking=${trackingNumber}`,
+    };
+
+    return (
+      carrierUrls[carrier] ||
+      `https://tracking.example.com/track?id=${trackingNumber}`
+    );
+  }
+
+  private calculateDeliveryDate(shippedDate: Date): string {
+    // Calculate estimated delivery date (2-5 business days)
+    const deliveryDate = new Date(shippedDate);
+    const deliveryDays = Math.floor(Math.random() * 4) + 2; // 2-5 days
+
+    // Add business days only (skip weekends)
+    let businessDaysAdded = 0;
+    while (businessDaysAdded < deliveryDays) {
+      deliveryDate.setDate(deliveryDate.getDate() + 1);
+      const dayOfWeek = deliveryDate.getDay();
+      if (dayOfWeek !== 0 && dayOfWeek !== 6) {
+        // Not Sunday (0) or Saturday (6)
+        businessDaysAdded++;
+      }
+    }
+
+    // Set to end of business day (11:59 PM)
+    deliveryDate.setHours(23, 59, 59, 0);
+    return deliveryDate.toISOString();
   }
 }

@@ -172,11 +172,36 @@ export class OrderService {
   }
 
   private generateTrackingNumber(): string {
-    return `TL${Date.now()}${Math.random().toString(36).substring(7).toUpperCase()}`;
+    // Generate various tracking number formats to test different scenarios
+    const formats = [
+      // Standard TLogistics format (no leading zeros)
+      () => `TL${Date.now()}${Math.random().toString(36).substring(7).toUpperCase()}`,
+      // UPS format with leading zeros
+      () => `1Z${this.generateRandomAlphaNumeric(8)}${this.generateZeroPaddedNumber(10)}`,
+      // DHL format with leading zeros
+      () => `${this.generateZeroPaddedNumber(10)}`,
+      // FEDEX format with leading zeros
+      () => `${this.generateZeroPaddedNumber(12)}`,
+      // Generic format with mixed
+      () => `PKG${this.generateZeroPaddedNumber(10)}${this.generateRandomAlphaNumeric(4)}`,
+    ];
+
+    const randomFormat = formats[Math.floor(Math.random() * formats.length)];
+    return randomFormat();
+  }
+
+  private generateZeroPaddedNumber(length: number): string {
+    // Generate a number with potential leading zeros
+    const randomNum = Math.floor(Math.random() * Math.pow(10, length));
+    return randomNum.toString().padStart(length, '0');
+  }
+
+  private generateRandomAlphaNumeric(length: number): string {
+    return Math.random().toString(36).substring(2, 2 + length).toUpperCase();
   }
 
   private selectRandomCarrier(): string {
-    const carriers = ['UPS', 'DHL', 'DHP', 'MAERSK', 'FEDEX'];
+    const carriers = ['UPS', 'DHL', 'DHP', 'MAERSK', 'FEDEX', 'TNT', 'PARCELFORCE'];
     return carriers[Math.floor(Math.random() * carriers.length)];
   }
 
