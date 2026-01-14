@@ -197,7 +197,10 @@ export class TLogisticsController {
       };
 
       // Call internal order creation service
-      const clientId = operation.InterfaceSettings_1?.userId || 'default_client';
+      // Use clientId from order header (MA1COMBAT) for consistency with shipping manifest queries
+      // Fall back to userId from InterfaceSettings if not available
+      const clientId = orderHeader.clientId || operation.InterfaceSettings_1?.userId || 'default_client';
+      this.logger.debug(`Using clientId: ${clientId} (from orderHeader.clientId: ${orderHeader.clientId}, InterfaceSettings.userId: ${operation.InterfaceSettings_1?.userId})`);
       const fullRequest: any = {
         orderId: internalOrderRequest.orderId,
         customerOrderNumber: orderHeader.customerOrderNumber || internalOrderRequest.orderId,
