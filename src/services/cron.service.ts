@@ -21,12 +21,18 @@ export class CronService {
   ) {}
 
   /**
-   * Runs every 30 seconds
-   * - Processes order state transitions
-   * - Processes shipment state transitions
-   * - Simulates inventory fluctuations
+   * DISABLED: Automatic order progression
+   *
+   * Previously ran every 30 seconds to:
+   * - Process order state transitions
+   * - Process shipment state transitions
+   * - Simulate inventory fluctuations
+   *
+   * Now disabled for manual order progression control.
+   * Use the manual API endpoints to progress orders instead:
+   * - POST /api/tlogistics-mock/order/{orderId}/status
    */
-  @Cron(CRON_EVERY_30_SECONDS)
+  // @Cron(CRON_EVERY_30_SECONDS) // DISABLED: Use manual progression
   async processMockData(): Promise<void> {
     try {
       this.logger.debug('Starting cron job: processMockData');
